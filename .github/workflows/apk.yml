@@ -1,0 +1,42 @@
+name: shop-apk
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/10 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: shop-apk
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Android tools
+        run: |
+          mkdir -p "$HOME/bt" "$HOME/plat"
+          if [ ! -x "$HOME/bt/android-14/aapt2" ]; then
+            curl -sSL -o /tmp/bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+            unzip -q -o /tmp/bt.zip -d "$HOME/bt"
+          fi
+          if [ ! -f "$HOME/plat/android-34/android.jar" ]; then
+            curl -sSL -o /tmp/p.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+            unzip -q -o /tmp/p.zip -d "$HOME/plat"
+          fi
+          ls "$HOME/bt" "$HOME/plat"
+      - name: Keystore
+        env:
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+        run: |
+          curl -sS -H "x-build-token: $BUILD_TOKEN" -o "$RUNNER_TEMP/ks.p12" https://yaqeen-shop.yaqeen-studio.workers.dev/api/build/keystore
+          test -s "$RUNNER_TEMP/ks.p12"
+      - name: Build pending shop apps
+        env:
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_FILE: ${{ runner.temp }}/ks.p12
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash build.sh
