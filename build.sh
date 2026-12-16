@@ -13,6 +13,16 @@ AAPT2="$TOOLS/aapt2"; ZIPALIGN="$TOOLS/zipalign"; APKSIGNER="$TOOLS/apksigner"; 
 for f in "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$D8" "$JAR"; do
   [ -e "$f" ] || { echo "missing $f"; exit 1; }
 done
+# ---------- Java 17 (d8/apksigner محتاجينه) ----------
+if [ -n "${JAVA_HOME:-}" ] && "$JAVA_HOME/bin/java" -version 2>&1 | grep -q '"17'; then
+  :
+else
+  for j in /usr/lib/jvm/*17* /usr/lib/jvm/*-17-* /usr/lib/jvm/*17*/; do
+    if [ -x "$j/bin/java" ]; then export JAVA_HOME="$j"; break; fi
+  done
+fi
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
+echo "java: $(java -version 2>&1 | head -1)"
 WORK="${WORK:-$(mktemp -d)}"; mkdir -p "$WORK"
 echo "work: $WORK"
 
